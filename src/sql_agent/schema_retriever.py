@@ -105,7 +105,14 @@ CREATE TABLE dim_merchants (
     created_at TIMESTAMP NOT NULL
 );
 """.strip(),
-        columns=["merchant_id", "merchant_name", "category", "country", "commission_rate", "created_at"],
+        columns=[
+            "merchant_id",
+            "merchant_name",
+            "category",
+            "country",
+            "commission_rate",
+            "created_at",
+        ],
         foreign_keys={},
     ),
     "fct_order_items": TableMetadata(
@@ -122,7 +129,15 @@ CREATE TABLE fct_order_items (
     total_cents BIGINT NOT NULL
 );
 """.strip(),
-        columns=["item_id", "order_id", "merchant_id", "product_sku", "quantity", "unit_price_cents", "total_cents"],
+        columns=[
+            "item_id",
+            "order_id",
+            "merchant_id",
+            "product_sku",
+            "quantity",
+            "unit_price_cents",
+            "total_cents",
+        ],
         foreign_keys={
             "order_id": "fct_orders.order_id",
             "merchant_id": "dim_merchants.merchant_id",

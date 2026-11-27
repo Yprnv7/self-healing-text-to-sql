@@ -8,7 +8,9 @@ from sql_agent.schema_retriever import SchemaRetriever
 
 
 def test_heals_column_not_found_with_fuzzy_match():
-    loop = SelfHealingSQLLoop(guard=ASTGuard(), executor=WarehouseExecutor(), retriever=SchemaRetriever())
+    loop = SelfHealingSQLLoop(
+        guard=ASTGuard(), executor=WarehouseExecutor(), retriever=SchemaRetriever()
+    )
     bad_sql = "SELECT order_id, amnt_eur FROM fct_orders LIMIT 5;"
     res = loop.repair_query("Get order amounts", bad_sql)
     assert res.success is True
@@ -16,7 +18,9 @@ def test_heals_column_not_found_with_fuzzy_match():
 
 
 def test_heals_scd2_current_record_filter_injection():
-    loop = SelfHealingSQLLoop(guard=ASTGuard(), executor=WarehouseExecutor(), retriever=SchemaRetriever())
+    loop = SelfHealingSQLLoop(
+        guard=ASTGuard(), executor=WarehouseExecutor(), retriever=SchemaRetriever()
+    )
     bad_sql = "SELECT customer_id, tier FROM customers;"
     res = loop.repair_query("Customer tiers", bad_sql)
     assert res.success is True
@@ -25,7 +29,9 @@ def test_heals_scd2_current_record_filter_injection():
 
 
 def test_exhaustion_on_unfixable_syntax_error():
-    loop = SelfHealingSQLLoop(guard=ASTGuard(), executor=WarehouseExecutor(), retriever=SchemaRetriever(), max_attempts=2)
+    loop = SelfHealingSQLLoop(
+        guard=ASTGuard(), executor=WarehouseExecutor(), retriever=SchemaRetriever(), max_attempts=2
+    )
     unfixable_sql = "SELECT * FORM totally_fictitious_table_123456 WHERE @@@;"
     res = loop.repair_query("broken query", unfixable_sql)
     assert res.success is False

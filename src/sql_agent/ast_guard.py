@@ -131,7 +131,9 @@ class ASTGuard:
         stmt = statements[0]
 
         # 3. Reject non-read-only statements (DDL/DML check)
-        if isinstance(stmt, DISALLOWED_EXPRESSIONS) or any(stmt.find(t) for t in DISALLOWED_EXPRESSIONS):
+        if isinstance(stmt, DISALLOWED_EXPRESSIONS) or any(
+            stmt.find(t) for t in DISALLOWED_EXPRESSIONS
+        ):
             return ASTCheckResult(
                 is_valid=False,
                 error_type="DESTRUCTIVE_STATEMENT",
@@ -178,7 +180,9 @@ class ASTGuard:
             has_partition_filter = False
 
             if where_clause:
-                where_cols = {col.name.lower() for col in where_clause.find_all(exp.Column) if col.name}
+                where_cols = {
+                    col.name.lower() for col in where_clause.find_all(exp.Column) if col.name
+                }
                 if where_cols.intersection(self.partition_keys):
                     has_partition_filter = True
 

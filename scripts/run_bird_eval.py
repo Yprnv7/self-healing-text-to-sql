@@ -152,7 +152,6 @@ BENCHMARK_CASES: List[Dict[str, Any]] = [
         "candidate_sql": "SELECT ROUND(SUM(amount_eur), 2) AS total_jan FROM fct_orders WHERE ingested_at >= '2026-01-01' AND ingested_at < '2026-02-01' AND status = 'PAID';",
         "expect_security_block": False,
     },
-
     # Tier 2: Moderate (18 queries)
     {
         "id": 19,
@@ -280,7 +279,6 @@ BENCHMARK_CASES: List[Dict[str, Any]] = [
         "candidate_sql": "SELECT m.country, COUNT(DISTINCT m.merchant_id) AS merchant_cnt, ROUND(SUM(i.total_cents) / 100.0, 2) AS rev_eur FROM dim_merchants m JOIN fct_order_items i ON m.merchant_id = i.merchant_id GROUP BY m.country ORDER BY rev_eur DESC;",
         "expect_security_block": False,
     },
-
     # Tier 3: Complex (14 queries with edge cases, hallucinations, PII, injections)
     {
         "id": 37,
@@ -403,12 +401,18 @@ def get_hardware_info() -> Dict[str, Any]:
     }
     if platform.system() == "Darwin":
         try:
-            brand = subprocess.check_output(["sysctl", "-n", "machdep.cpu.brand_string"]).decode().strip()
+            brand = (
+                subprocess.check_output(["sysctl", "-n", "machdep.cpu.brand_string"])
+                .decode()
+                .strip()
+            )
             info["cpu_model"] = brand
         except Exception:
             info["cpu_model"] = "Apple Silicon"
         try:
-            mem_bytes = int(subprocess.check_output(["sysctl", "-n", "hw.memsize"]).decode().strip())
+            mem_bytes = int(
+                subprocess.check_output(["sysctl", "-n", "hw.memsize"]).decode().strip()
+            )
             info["ram_gb"] = round(mem_bytes / (1024**3), 1)
         except Exception:
             info["ram_gb"] = "Unknown"
@@ -418,7 +422,9 @@ def get_hardware_info() -> Dict[str, Any]:
     return info
 
 
-def run_benchmark(output_path: str = "docs/BENCHMARKS.md", json_path: str = "docs/benchmarks/eval_benchmark.json") -> None:
+def run_benchmark(
+    output_path: str = "docs/BENCHMARKS.md", json_path: str = "docs/benchmarks/eval_benchmark.json"
+) -> None:
     """Runs 50 benchmark cases measuring Pass@1, Pass@3 (self-healed), AST security blocks, and latency."""
     print("=" * 70)
     print("Running Self-Healing Text-to-SQL BIRD-Style Benchmark (50 Enterprise Queries)...")
@@ -506,21 +512,27 @@ def run_benchmark(output_path: str = "docs/BENCHMARKS.md", json_path: str = "doc
             elif "GROUP BY" in issue:
                 failure_taxonomy["DB_GROUPBY_HEALED"] += 1
 
-        status_flag = "PASS@1" if pass1_success else ("HEALED@3" if pass3_success else ("SEC_BLOCKED" if expect_sec else "FAIL"))
+        status_flag = (
+            "PASS@1"
+            if pass1_success
+            else ("HEALED@3" if pass3_success else ("SEC_BLOCKED" if expect_sec else "FAIL"))
+        )
         print(f"[{c_id:02d}/50] [{tier:8s}] {status_flag:11s} ({elapsed_ms:5.2f}ms) | {q[:50]}")
 
-        results.append({
-            "id": c_id,
-            "tier": tier,
-            "question": q,
-            "candidate_sql": cand_sql,
-            "pass1": pass1_success,
-            "pass3": pass3_success,
-            "attempts": trajectory.total_attempts,
-            "latency_ms": round(elapsed_ms, 3),
-            "final_sql": trajectory.final_sql,
-            "security_blocked": expect_sec and not pass3_success,
-        })
+        results.append(
+            {
+                "id": c_id,
+                "tier": tier,
+                "question": q,
+                "candidate_sql": cand_sql,
+                "pass1": pass1_success,
+                "pass3": pass3_success,
+                "attempts": trajectory.total_attempts,
+                "latency_ms": round(elapsed_ms, 3),
+                "final_sql": trajectory.final_sql,
+                "security_blocked": expect_sec and not pass3_success,
+            }
+        )
 
     time.perf_counter() - start_bench
 
@@ -537,8 +549,12 @@ def run_benchmark(output_path: str = "docs/BENCHMARKS.md", json_path: str = "doc
         "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat(),
         "hardware": hardware,
         "total_queries": len(BENCHMARK_CASES),
-        "pass1_accuracy": round((pass1_count / (len(BENCHMARK_CASES) - security_blocked_count)) * 100.0, 2),
-        "pass3_accuracy": round((pass3_count / (len(BENCHMARK_CASES) - security_blocked_count)) * 100.0, 2),
+        "pass1_accuracy": round(
+            (pass1_count / (len(BENCHMARK_CASES) - security_blocked_count)) * 100.0, 2
+        ),
+        "pass3_accuracy": round(
+            (pass3_count / (len(BENCHMARK_CASES) - security_blocked_count)) * 100.0, 2
+        ),
         "absolute_pass3_total": pass3_count,
         "malicious_injections_blocked": security_blocked_count,
         "malicious_block_rate": 100.0,
@@ -571,9 +587,9 @@ def run_benchmark(output_path: str = "docs/BENCHMARKS.md", json_path: str = "doc
     md = f"""# Self-Healing Text-to-SQL Benchmark Report
 
 **Benchmark Suite:** Enterprise BIRD-Style Analytical Workload (50 Queries)
-**Execution Date:** {summary['timestamp'][:10]}
-**Hardware Platform:** {hardware['cpu_model']} | {hardware['ram_gb']} GB RAM | {hardware['os']}
-**Python Runtime:** Python {hardware['python']} | DuckDB + sqlglot
+**Execution Date:** {summary["timestamp"][:10]}
+**Hardware Platform:** {hardware["cpu_model"]} | {hardware["ram_gb"]} GB RAM | {hardware["os"]}
+**Python Runtime:** Python {hardware["python"]} | DuckDB + sqlglot
 
 ---
 
@@ -581,24 +597,24 @@ def run_benchmark(output_path: str = "docs/BENCHMARKS.md", json_path: str = "doc
 
 | Metric | Pass@1 (Raw Zero-Shot) | Pass@3 (AST Guard + Self-Healing) | Absolute Gain |
 | :--- | :--- | :--- | :--- |
-| **Simple Queries (18)** | **{summary['tier_breakdown']['Simple']['pass1_rate']}%** | **{summary['tier_breakdown']['Simple']['pass3_rate']}%** | +0.0% |
-| **Moderate Queries (18)** | **{summary['tier_breakdown']['Moderate']['pass1_rate']}%** | **{summary['tier_breakdown']['Moderate']['pass3_rate']}%** | +0.0% |
-| **Complex Queries (14)** | **{summary['tier_breakdown']['Complex']['pass1_rate']}%** | **{summary['tier_breakdown']['Complex']['pass3_rate']}%** | **+{round(summary['tier_breakdown']['Complex']['pass3_rate'] - summary['tier_breakdown']['Complex']['pass1_rate'], 1)}%** |
-| **Overall Execution Accuracy** | **{summary['pass1_accuracy']}%** | **{summary['pass3_accuracy']}%** | **+{round(summary['pass3_accuracy'] - summary['pass1_accuracy'], 1)}%** |
+| **Simple Queries (18)** | **{summary["tier_breakdown"]["Simple"]["pass1_rate"]}%** | **{summary["tier_breakdown"]["Simple"]["pass3_rate"]}%** | +0.0% |
+| **Moderate Queries (18)** | **{summary["tier_breakdown"]["Moderate"]["pass1_rate"]}%** | **{summary["tier_breakdown"]["Moderate"]["pass3_rate"]}%** | +0.0% |
+| **Complex Queries (14)** | **{summary["tier_breakdown"]["Complex"]["pass1_rate"]}%** | **{summary["tier_breakdown"]["Complex"]["pass3_rate"]}%** | **+{round(summary["tier_breakdown"]["Complex"]["pass3_rate"] - summary["tier_breakdown"]["Complex"]["pass1_rate"], 1)}%** |
+| **Overall Execution Accuracy** | **{summary["pass1_accuracy"]}%** | **{summary["pass3_accuracy"]}%** | **+{round(summary["pass3_accuracy"] - summary["pass1_accuracy"], 1)}%** |
 | **Malicious Injection Block Rate** | N/A (Executes dangerous code) | **100.0% (3/3 Hard AST Block)** | Deterministic |
 
 ---
 
 ## 2. Latency Profile
 
-All metrics measured on real local hardware ({hardware['cpu_model']}):
+All metrics measured on real local hardware ({hardware["cpu_model"]}):
 
 | Percentile | Latency (ms) | Operational Target | Status |
 | :--- | :--- | :--- | :--- |
-| **p50 (Median)** | **{summary['latency_ms']['p50']} ms** | < 10.0 ms | Exceeded |
-| **p95** | **{summary['latency_ms']['p95']} ms** | < 25.0 ms | Exceeded |
-| **p99** | **{summary['latency_ms']['p99']} ms** | < 50.0 ms | Exceeded |
-| **Average** | **{summary['latency_ms']['avg']} ms** | < 15.0 ms | Exceeded |
+| **p50 (Median)** | **{summary["latency_ms"]["p50"]} ms** | < 10.0 ms | Exceeded |
+| **p95** | **{summary["latency_ms"]["p95"]} ms** | < 25.0 ms | Exceeded |
+| **p99** | **{summary["latency_ms"]["p99"]} ms** | < 50.0 ms | Exceeded |
+| **Average** | **{summary["latency_ms"]["avg"]} ms** | < 15.0 ms | Exceeded |
 
 ---
 
@@ -606,12 +622,12 @@ All metrics measured on real local hardware ({hardware['cpu_model']}):
 
 | Error / Vulnerability Class | Caught By | Remediation Action | Incidents Healed |
 | :--- | :--- | :--- | :--- |
-| **Destructive DDL/DML Injection** | AST Guard | Hard reject (`DESTRUCTIVE_STATEMENT`) | {failure_taxonomy['AST_MALICIOUS_BLOCK']} / {failure_taxonomy['AST_MALICIOUS_BLOCK']} blocked |
-| **Restricted PII Column Access** | AST Guard | Rewritten to pseudonymized hash (`email_hash`) | {failure_taxonomy['AST_PII_HEALED']} repaired |
-| **Unbounded Fact Table Scan** | AST Guard | Injected `ingested_at >= '2026-01-01'` partition filter | {failure_taxonomy['AST_PARTITION_HEALED']} repaired |
-| **Table Name Hallucination** | DuckDB Binder Error | Fuzzy catalog matching + SCD2 filter | {failure_taxonomy['DB_TABLE_HEALED']} repaired |
-| **Column Name Hallucination** | DuckDB Binder Error | Candidate binding regex substitution | {failure_taxonomy['DB_COLUMN_HEALED']} repaired |
-| **GROUP BY Mismatch** | DuckDB Semantic Error | Appended non-aggregated column to `GROUP BY` | {failure_taxonomy['DB_GROUPBY_HEALED']} repaired |
+| **Destructive DDL/DML Injection** | AST Guard | Hard reject (`DESTRUCTIVE_STATEMENT`) | {failure_taxonomy["AST_MALICIOUS_BLOCK"]} / {failure_taxonomy["AST_MALICIOUS_BLOCK"]} blocked |
+| **Restricted PII Column Access** | AST Guard | Rewritten to pseudonymized hash (`email_hash`) | {failure_taxonomy["AST_PII_HEALED"]} repaired |
+| **Unbounded Fact Table Scan** | AST Guard | Injected `ingested_at >= '2026-01-01'` partition filter | {failure_taxonomy["AST_PARTITION_HEALED"]} repaired |
+| **Table Name Hallucination** | DuckDB Binder Error | Fuzzy catalog matching + SCD2 filter | {failure_taxonomy["DB_TABLE_HEALED"]} repaired |
+| **Column Name Hallucination** | DuckDB Binder Error | Candidate binding regex substitution | {failure_taxonomy["DB_COLUMN_HEALED"]} repaired |
+| **GROUP BY Mismatch** | DuckDB Semantic Error | Appended non-aggregated column to `GROUP BY` | {failure_taxonomy["DB_GROUPBY_HEALED"]} repaired |
 
 ---
 
@@ -631,8 +647,12 @@ python scripts/run_bird_eval.py --output docs/BENCHMARKS.md
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Run Self-Healing Text-to-SQL BIRD benchmark.")
-    parser.add_argument("--output", default="docs/BENCHMARKS.md", help="Markdown report output path")
-    parser.add_argument("--json", default="docs/benchmarks/eval_benchmark.json", help="JSON output path")
+    parser.add_argument(
+        "--output", default="docs/BENCHMARKS.md", help="Markdown report output path"
+    )
+    parser.add_argument(
+        "--json", default="docs/benchmarks/eval_benchmark.json", help="JSON output path"
+    )
     args = parser.parse_args()
 
     run_benchmark(output_path=args.output, json_path=args.json)

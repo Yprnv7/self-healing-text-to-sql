@@ -19,7 +19,9 @@ class ChartRecommender:
             return {"recommended": False, "reason": "Empty dataset."}
 
         # Transpose rows to columns
-        col_data: Dict[str, List[Any]] = {col: [row[i] for row in rows] for i, col in enumerate(columns)}
+        col_data: Dict[str, List[Any]] = {
+            col: [row[i] for row in rows] for i, col in enumerate(columns)
+        }
 
         # Classify column types
         temporal_cols: List[str] = []
@@ -34,8 +36,7 @@ class ChartRecommender:
 
             # Check if temporal (match date/time tokens or _at suffixes, avoiding substring false positives like 'rate')
             is_temporal = any(
-                token in col_lower
-                for token in ["date", "month", "year", "timestamp", "time_"]
+                token in col_lower for token in ["date", "month", "year", "timestamp", "time_"]
             ) or col_lower.endswith(("_at", "_date", "_time", "_day", "_month", "_year"))
             if is_temporal:
                 temporal_cols.append(col)
@@ -64,7 +65,8 @@ class ChartRecommender:
                         }
                     ],
                     "layout": {
-                        "title": title or f"{y_col.replace('_', ' ').title()} over {x_col.replace('_', ' ').title()}",
+                        "title": title
+                        or f"{y_col.replace('_', ' ').title()} over {x_col.replace('_', ' ').title()}",
                         "xaxis": {"title": x_col.replace("_", " ").title()},
                         "yaxis": {"title": y_col.replace("_", " ").title()},
                         "template": "plotly_white",
@@ -95,7 +97,8 @@ class ChartRecommender:
                             }
                         ],
                         "layout": {
-                            "title": title or f"{num_col.replace('_', ' ').title()} by {cat_col.replace('_', ' ').title()}",
+                            "title": title
+                            or f"{num_col.replace('_', ' ').title()} by {cat_col.replace('_', ' ').title()}",
                             "xaxis": {"title": cat_col.replace("_", " ").title()},
                             "yaxis": {"title": num_col.replace("_", " ").title()},
                             "template": "plotly_white",
@@ -122,7 +125,8 @@ class ChartRecommender:
                         }
                     ],
                     "layout": {
-                        "title": title or f"{y_col.replace('_', ' ').title()} vs {x_col.replace('_', ' ').title()}",
+                        "title": title
+                        or f"{y_col.replace('_', ' ').title()} vs {x_col.replace('_', ' ').title()}",
                         "xaxis": {"title": x_col.replace("_", " ").title()},
                         "yaxis": {"title": y_col.replace("_", " ").title()},
                         "template": "plotly_white",
@@ -131,4 +135,7 @@ class ChartRecommender:
                 },
             }
 
-        return {"recommended": False, "reason": "No optimal 2D chart mapping identified for column types."}
+        return {
+            "recommended": False,
+            "reason": "No optimal 2D chart mapping identified for column types.",
+        }

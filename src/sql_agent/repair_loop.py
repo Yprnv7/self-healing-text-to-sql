@@ -138,7 +138,9 @@ class SelfHealingSQLLoop:
         # 1. Missing partition filter on fact table -> append WHERE filter or limit
         if ast_res.error_type == "MISSING_PARTITION_FILTER":
             # If query has GROUP BY / ORDER BY / LIMIT, insert into WHERE before them
-            clause_match = re.search(r"(\s+GROUP\s+BY|\s+ORDER\s+BY|\s+LIMIT|;|$)", sql, flags=re.IGNORECASE)
+            clause_match = re.search(
+                r"(\s+GROUP\s+BY|\s+ORDER\s+BY|\s+LIMIT|;|$)", sql, flags=re.IGNORECASE
+            )
             pos = clause_match.start() if clause_match and clause_match.start() > 0 else len(sql)
             before = sql[:pos].rstrip()
             after = sql[pos:]
@@ -166,7 +168,7 @@ class SelfHealingSQLLoop:
         did_you_mean = re.search(r'Did you mean "([^"]+)"\?', error_msg)
 
         # Candidate bindings from DuckDB: Candidate bindings: "amount_eur", "amount_cents", ...
-        candidate_bindings_match = re.search(r'Candidate bindings:\s*([^\n]+)', error_msg)
+        candidate_bindings_match = re.search(r"Candidate bindings:\s*([^\n]+)", error_msg)
         candidate_bindings = (
             re.findall(r'"([^"]+)"', candidate_bindings_match.group(1))
             if candidate_bindings_match
@@ -174,7 +176,9 @@ class SelfHealingSQLLoop:
         )
 
         # Case 1: Table not found error
-        table_not_found = re.search(r'Table with name ["\']?(\w+)["\']? does not exist', error_msg, re.IGNORECASE)
+        table_not_found = re.search(
+            r'Table with name ["\']?(\w+)["\']? does not exist', error_msg, re.IGNORECASE
+        )
         if table_not_found:
             wrong_table = table_not_found.group(1)
             replacement_table = did_you_mean.group(1) if did_you_mean else None
@@ -186,12 +190,22 @@ class SelfHealingSQLLoop:
                 elif wrong_table.lower() == "merchants":
                     replacement_table = "dim_merchants"
             if replacement_table:
-                repaired = re.sub(rf"\b{wrong_table}\b", replacement_table, repaired, flags=re.IGNORECASE)
+                repaired = re.sub(
+                    rf"\b{wrong_table}\b", replacement_table, repaired, flags=re.IGNORECASE
+                )
                 if replacement_table == "dim_customers_scd2" and "is_current" not in repaired:
                     if "WHERE" in repaired.upper():
-                        repaired = re.sub(r"\bWHERE\b", "WHERE dim_customers_scd2.is_current = TRUE AND", repaired, count=1, flags=re.IGNORECASE)
+                        repaired = re.sub(
+                            r"\bWHERE\b",
+                            "WHERE dim_customers_scd2.is_current = TRUE AND",
+                            repaired,
+                            count=1,
+                            flags=re.IGNORECASE,
+                        )
                     else:
-                        repaired = f"{repaired.rstrip(';')} WHERE dim_customers_scd2.is_current = TRUE;"
+                        repaired = (
+                            f"{repaired.rstrip(';')} WHERE dim_customers_scd2.is_current = TRUE;"
+                        )
                 return repaired
 
         # Case 2: Column not found error
@@ -207,18 +221,33 @@ class SelfHealingSQLLoop:
                 replacement_col = candidate_bindings[0]
             if not replacement_col:
                 if wrong_col.lower() in ("country", "cust_country"):
-                    replacement_col = "customer_country" if "fct_orders" in repaired else "address_country"
+                    replacement_col = (
+                        "customer_country" if "fct_orders" in repaired else "address_country"
+                    )
             if replacement_col:
                 return re.sub(rf"\b{wrong_col}\b", replacement_col, repaired, flags=re.IGNORECASE)
 
         # Case 3: Group By mismatch (non-aggregated column must appear in GROUP BY)
-        match_group_by = re.search(r'column "(.*?)" must appear in the GROUP BY clause', error_msg, re.IGNORECASE)
+        match_group_by = re.search(
+            r'column "(.*?)" must appear in the GROUP BY clause', error_msg, re.IGNORECASE
+        )
         if match_group_by:
             missing_col = match_group_by.group(1)
             if "GROUP BY" in repaired.upper():
-                repaired = re.sub(r"GROUP BY\s+(.*?)(\s+ORDER|\s+LIMIT|;|$)", rf"GROUP BY \1, {missing_col}\2", repaired, flags=re.IGNORECASE)
+                repaired = re.sub(
+                    r"GROUP BY\s+(.*?)(\s+ORDER|\s+LIMIT|;|$)",
+                    rf"GROUP BY \1, {missing_col}\2",
+                    repaired,
+                    flags=re.IGNORECASE,
+                )
             else:
-                repaired = re.sub(r"(\s+ORDER|\s+LIMIT|;|$)", rf" GROUP BY {missing_col}\1", repaired, count=1, flags=re.IGNORECASE)
+                repaired = re.sub(
+                    r"(\s+ORDER|\s+LIMIT|;|$)",
+                    rf" GROUP BY {missing_col}\1",
+                    repaired,
+                    count=1,
+                    flags=re.IGNORECASE,
+                )
             return repaired
 
         # Case 4: Division by zero or integer division

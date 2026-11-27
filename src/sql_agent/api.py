@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from typing import Any, Dict, Optional
 
 from fastapi import FastAPI, HTTPException
@@ -21,11 +22,20 @@ app = FastAPI(
     version="0.1.0",
 )
 
+allowed_origins = [
+    o.strip()
+    for o in os.getenv(
+        "CORS_ORIGINS",
+        "http://localhost:3000,http://localhost:5173,http://localhost:8000,http://127.0.0.1:3000,http://127.0.0.1:8000",
+    ).split(",")
+    if o.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=allowed_origins,
     allow_credentials=True,
-    allow_methods=["*"],
+    allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["*"],
 )
 
@@ -86,7 +96,9 @@ def execute_query(req: QueryRequest) -> QueryResponse:
         if ctx["few_shot_examples"]:
             initial_sql = ctx["few_shot_examples"][0]["sql"]
         else:
-            raise HTTPException(status_code=400, detail="candidate_sql required when no LLM attached.")
+            raise HTTPException(
+                status_code=400, detail="candidate_sql required when no LLM attached."
+            )
 
     # 2. Run Self-Healing Repair Loop
     trajectory = loop.repair_query(user_question=req.question, initial_sql=initial_sql)
