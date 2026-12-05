@@ -6,7 +6,7 @@ This document prepares you to defend every architectural decision, security cont
 
 ## 1. The 60-Second Elevator Pitch
 
-> *"When enterprises deploy Text-to-SQL systems, the primary barrier to production isn't generating SQL—it's execution safety and schema fidelity. Out-of-the-box LLMs hallucinate non-existent table and column names, omit partition filters causing accidental multi-terabyte full-table scans, query restricted PII, or execute destructive DDL mutations.*
+> *"When enterprises deploy Text-to-SQL systems, the primary barrier to production isn't generating SQL: it's execution safety and schema fidelity. Out-of-the-box LLMs hallucinate non-existent table and column names, omit partition filters causing accidental multi-terabyte full-table scans, query restricted PII, or execute destructive DDL mutations.*
 >
 > *I designed and built `self-healing-text-to-sql`, an AST-guarded Text-to-SQL copilot that intercepts every candidate query before it touches the warehouse. It parses the SQL Abstract Syntax Tree using `sqlglot` to deterministically block mutations, stacked injections, and unauthorized functions like `pg_sleep`. When a query contains schema hallucinations or syntax flaws, it initiates a bounded 3-attempt self-healing loop that uses database compiler feedback and catalog bindings to automatically repair the SQL in under 5 ms without calling expensive external LLM APIs.*
 >
@@ -19,7 +19,7 @@ This document prepares you to defend every architectural decision, security cont
 ### Q1: Why use a deterministic AST guard (`sqlglot`) instead of an LLM judge to check query safety?
 **Answer:**
 - **Determinism:** LLM-as-a-judge is probabilistic. A prompt-injected or cleverly obfuscated query (`SELECT 1; DROP TABLE users;`) might evade an LLM's classification with non-zero probability. An Abstract Syntax Tree (AST) parser decomposes the statement mathematically into syntactic nodes (`exp.Drop`, `exp.Delete`, `exp.Insert`). If the root statement or any sub-node is not an allowed read expression, execution is rejected deterministically.
-- **Latency & Cost:** An LLM judge adds 200–500 ms of network latency and token costs to every single analytical query. The AST validation in `sqlglot` runs locally in under 0.2 ms—less than 1% of the overhead.
+- **Latency & Cost:** An LLM judge adds 200 to 500 ms of network latency and token costs to every single analytical query. The AST validation in `sqlglot` runs locally in under 0.2 ms, which is less than 1% of the overhead.
 - **Compliance Guarantee:** For GDPR Article 25 (Data Protection by Design) and India DPDP Act 2023, compliance audits require provable policy enforcement. An AST parser provides a provable security boundary that can be inspected, logged, and audited.
 
 ### Q2: How does the self-healing repair loop work under the hood without calling an LLM?
