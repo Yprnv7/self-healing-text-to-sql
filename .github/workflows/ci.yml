@@ -21,11 +21,10 @@ jobs:
           python-version: "3.11"
       - name: Install dependencies
         run: |
-          pip install --upgrade pip
-          pip install -e ".[dev]"
+          pip install --require-hashes -r requirements-dev.lock
       - name: Lint Check (Ruff)
         run: ruff check src/ tests/ scripts/
       - name: Static Type Check (Mypy)
         run: mypy src/
       - name: Unit & Integration Tests
-        run: pytest tests/ -v --cov=src/sql_agent --cov-fail-under=80
+        run: PYTHONPATH=.:src pytest tests/ -v --cov=src/sql_agent --cov-fail-under=80
